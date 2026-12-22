@@ -3,12 +3,15 @@ package com.cognition.ordersdesk.orders;
 import com.cognition.ordersdesk.catalog.Product;
 import com.cognition.ordersdesk.catalog.ProductRepository;
 import com.cognition.ordersdesk.config.FeatureFlags;
+import com.cognition.ordersdesk.pricing.DiscountCode;
+import com.cognition.ordersdesk.pricing.DiscountCodeRepository;
 import com.cognition.ordersdesk.pricing.PriceSummary;
 import com.cognition.ordersdesk.pricing.PricingService;
 import com.cognition.ordersdesk.pricing.PricingService.PricedLine;
 import com.cognition.ordersdesk.pricing.ShippingMethod;
 import com.cognition.ordersdesk.web.ApiException;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -19,14 +22,16 @@ public class OrderService {
 
     private final ProductRepository products;
     private final OrderRepository orders;
+    private final DiscountCodeRepository discountCodes;
     private final PricingService pricing;
     private final FeatureFlags flags;
     private final Clock clock;
 
-    public OrderService(ProductRepository products, OrderRepository orders, PricingService pricing,
-            FeatureFlags flags, Clock clock) {
+    public OrderService(ProductRepository products, OrderRepository orders, DiscountCodeRepository discountCodes,
+            PricingService pricing, FeatureFlags flags, Clock clock) {
         this.products = products;
         this.orders = orders;
+        this.discountCodes = discountCodes;
         this.pricing = pricing;
         this.flags = flags;
         this.clock = clock;
@@ -38,6 +43,7 @@ public class OrderService {
         if (request.shippingMethod() == ShippingMethod.EXPRESS && !flags.expressShipping()) {
             throw ApiException.unprocessable("SHIPPING_METHOD_UNAVAILABLE", "Express shipping is not available");
         }
+        DiscountCode discountCode = findDiscountCode(request.discountCode());
 
         List<OrderLine> lines = new ArrayList<>();
         List<PricedLine> priced = new ArrayList<>();
@@ -57,9 +63,21 @@ public class OrderService {
                     requested.quantity(), pricedLine.lineTotal()));
         }
 
-        PriceSummary price = pricing.price(priced, request.shippingMethod());
+        PriceSummary price = pricing.price(priced, request.shippingMethod(), discountCode);
         return orders.save(new Order(request.customerEmail().trim(), request.shippingMethod(), lines, price,
                 clock.instant()));
+    }
+
+    /** One code per order. A missing or blank code means no discount. */
+    private DiscountCode findDiscountCode(String requested) {
+        if (requested == null || requested.isBlank()) {
+            return null;
+        }
+        String code = DiscountCode.normalise(requested);
+        return discountCodes.findByCode(code)
+                .filter(found -> found.isValidOn(LocalDate.now(clock)))
+                .orElseThrow(() -> ApiException.unprocessable("DISCOUNT_CODE_INVALID",
+                        "Discount code " + code + " is not valid"));
     }
 
     @Transactional(readOnly = true)

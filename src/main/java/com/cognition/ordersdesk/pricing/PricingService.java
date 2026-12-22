@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class PricingService {
 
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
     private final PricingProperties pricing;
 
     public PricingService(PricingProperties pricing) {
@@ -17,11 +19,33 @@ public class PricingService {
     }
 
     public PriceSummary price(List<PricedLine> lines, ShippingMethod shippingMethod) {
+        return price(lines, shippingMethod, null);
+    }
+
+    /**
+     * Prices an order with an optional discount code. The discount comes off the goods, not the
+     * shipping, and free shipping is judged on the subtotal before the discount.
+     */
+    public PriceSummary price(List<PricedLine> lines, ShippingMethod shippingMethod, DiscountCode discountCode) {
         BigDecimal subtotal = lines.stream()
                 .map(PricedLine::lineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal discount = discountFor(subtotal, discountCode);
         BigDecimal shipping = shippingFor(subtotal, shippingMethod);
-        return new PriceSummary(money(subtotal), money(shipping), money(subtotal.add(shipping)));
+        return new PriceSummary(money(subtotal), discountCode == null ? null : discountCode.getCode(),
+                discount, money(shipping), money(subtotal.subtract(discount).add(shipping)));
+    }
+
+    /** A percentage or a fixed amount off the subtotal, never more than the subtotal. */
+    private BigDecimal discountFor(BigDecimal subtotal, DiscountCode discountCode) {
+        if (discountCode == null) {
+            return money(BigDecimal.ZERO);
+        }
+        BigDecimal discount = switch (discountCode.getType()) {
+            case PERCENT -> subtotal.multiply(discountCode.getAmount()).divide(HUNDRED);
+            case FIXED -> discountCode.getAmount();
+        };
+        return money(discount.min(subtotal));
     }
 
     /** Standard shipping is free once the subtotal reaches the threshold. Express is never free. */

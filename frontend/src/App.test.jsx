@@ -124,4 +124,52 @@ describe('Orders Desk page', () => {
     render(<App />);
     expect(await screen.findByRole('option', { name: 'Express (£9.99)' })).toBeInTheDocument();
   });
+
+  it('sends the discount code as typed and shows the discount as its own line', async () => {
+    const fetchMock = stubApi({
+      post: () => json(201, { ...placedOrder, discountCode: 'WELCOME10', discount: 2.5, total: 27.49 }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await fillOrder(user);
+    await user.type(screen.getByLabelText('Discount code'), ' welcome10 ');
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+
+    const summary = await screen.findByRole('region', { name: 'Order placed' });
+    const discount = within(summary).getByText('Discount (WELCOME10)');
+    expect(discount.nextElementSibling).toHaveTextContent('-£2.50');
+    expect(within(summary).getByText('£25.00')).toBeInTheDocument();
+    expect(within(summary).getByText('£27.49')).toBeInTheDocument();
+
+    const post = fetchMock.mock.calls.find(([, options]) => options?.method === 'POST');
+    expect(JSON.parse(post[1].body).discountCode).toBe(' welcome10 ');
+    expect(screen.getByLabelText('Discount code')).toHaveValue('');
+  });
+
+  it('shows no discount line when the order has no discount code', async () => {
+    stubApi({ post: () => json(201, { ...placedOrder, discountCode: null, discount: 0 }) });
+    const user = userEvent.setup();
+    render(<App />);
+    await fillOrder(user);
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+
+    const summary = await screen.findByRole('region', { name: 'Order placed' });
+    expect(within(summary).queryByText(/Discount/)).not.toBeInTheDocument();
+  });
+
+  it('shows the API error message for an invalid discount code and keeps the form', async () => {
+    stubApi({
+      post: () => json(422, { code: 'DISCOUNT_CODE_INVALID', message: 'Discount code SPRING15 is not valid' }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await fillOrder(user);
+    await user.type(screen.getByLabelText('Discount code'), 'SPRING15');
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Discount code SPRING15 is not valid');
+    expect(screen.queryByRole('region', { name: 'Order placed' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Discount code')).toHaveValue('SPRING15');
+    expect(screen.getByLabelText('Quantity of Stoneware mug')).toHaveValue(2);
+  });
 });
