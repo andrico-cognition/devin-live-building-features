@@ -18,6 +18,8 @@ const placedOrder = {
   shippingMethod: 'STANDARD',
   lines: [{ sku: 'MUG-001', name: 'Stoneware mug', unitPrice: 12.5, quantity: 2, lineTotal: 25.0 }],
   subtotal: 25.0,
+  discountCode: null,
+  discount: 0,
   shipping: 4.99,
   total: 29.99,
 };
@@ -101,6 +103,52 @@ describe('Orders Desk page', () => {
     await user.click(screen.getByRole('button', { name: 'Place order' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Only 1 of Stoneware mug in stock');
     expect(screen.queryByRole('region', { name: 'Order placed' })).not.toBeInTheDocument();
+  });
+
+  it('sends the discount code and shows the discount as its own line', async () => {
+    const discounted = { ...placedOrder, discountCode: 'WELCOME10', discount: 2.5, total: 27.49 };
+    const fetchMock = stubApi({ post: () => json(201, discounted) });
+    const user = userEvent.setup();
+    render(<App />);
+    await fillOrder(user);
+    await user.type(screen.getByLabelText('Discount code (optional)'), 'welcome10');
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+
+    const summary = await screen.findByRole('region', { name: 'Order placed' });
+    const discountLabel = within(summary).getByText('Discount (WELCOME10)');
+    expect(discountLabel.nextElementSibling).toHaveTextContent('-£2.50');
+    expect(within(summary).getByText('£27.49')).toBeInTheDocument();
+
+    const post = fetchMock.mock.calls.find(([, options]) => options?.method === 'POST');
+    expect(JSON.parse(post[1].body).discountCode).toBe('welcome10');
+    expect(screen.getByLabelText('Discount code (optional)')).toHaveValue('');
+  });
+
+  it('shows no discount line when the order has no discount code', async () => {
+    stubApi();
+    const user = userEvent.setup();
+    render(<App />);
+    await fillOrder(user);
+    await user.type(screen.getByLabelText('Discount code (optional)'), '   ');
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+
+    const summary = await screen.findByRole('region', { name: 'Order placed' });
+    expect(within(summary).queryByText(/Discount/)).not.toBeInTheDocument();
+  });
+
+  it('shows the API error message and keeps the code when a discount code is invalid', async () => {
+    stubApi({
+      post: () => json(422, { code: 'DISCOUNT_CODE_INVALID', message: 'Discount code NOPE is not valid' }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await fillOrder(user);
+    await user.type(screen.getByLabelText('Discount code (optional)'), 'NOPE');
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Discount code NOPE is not valid');
+    expect(screen.queryByRole('region', { name: 'Order placed' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Discount code (optional)')).toHaveValue('NOPE');
   });
 
   it('asks for at least one item before calling the API', async () => {

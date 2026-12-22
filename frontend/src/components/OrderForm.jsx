@@ -5,6 +5,7 @@ export default function OrderForm({ config, products, error, onError, onSubmit }
   const [customerEmail, setCustomerEmail] = useState('');
   const [shippingMethod, setShippingMethod] = useState('STANDARD');
   const [quantities, setQuantities] = useState({});
+  const [discountCode, setDiscountCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event) {
@@ -17,9 +18,14 @@ export default function OrderForm({ config, products, error, onError, onSubmit }
       return;
     }
     setSubmitting(true);
-    const placed = await onSubmit({ customerEmail, shippingMethod, lines });
+    const order = { customerEmail, shippingMethod, lines };
+    if (discountCode.trim() !== '') {
+      order.discountCode = discountCode;
+    }
+    const placed = await onSubmit(order);
     if (placed) {
       setQuantities({});
+      setDiscountCode('');
     }
     setSubmitting(false);
   }
@@ -78,6 +84,15 @@ export default function OrderForm({ config, products, error, onError, onSubmit }
           {money(config.pricing.freeShippingThreshold)}.
         </p>
       )}
+
+      <label htmlFor="discount-code">Discount code (optional)</label>
+      <input
+        id="discount-code"
+        type="text"
+        autoComplete="off"
+        value={discountCode}
+        onChange={(e) => setDiscountCode(e.target.value)}
+      />
 
       <button type="submit" disabled={submitting}>Place order</button>
       {error && <p className="error" role="alert">{error}</p>}
