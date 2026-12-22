@@ -34,9 +34,7 @@ The ticket leaves two product decisions open on purpose. Prompt 1 finds them.
 
 Review this after writing your own plan if you want to avoid spoilers.
 
-| Result | Reference PR |
-| --- | --- |
-| ORD-101 backend, page, migration, tests and browser recording | [PR #3, ORD-101: Discount codes at checkout](https://github.com/andrico-cognition/devin-live-building-features/pull/3) |
+The finished ORD-101 pull request is in the [demo repo](https://github.com/andrico-cognition/devin-live-building-features), under Pull requests. It holds the migration, backend, page, tests and a browser recording.
 
 ## Prompt 1: Plan the feature and find open decisions
 
