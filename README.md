@@ -66,6 +66,7 @@ curl -s -X POST localhost:8080/api/orders \
   -d '{
         "customerEmail": "sam@example.com",
         "shippingMethod": "STANDARD",
+        "discountCode": "WELCOME10",
         "lines": [{"sku": "MUG-001", "quantity": 2}]
       }'
 ```
@@ -80,8 +81,10 @@ curl -s -X POST localhost:8080/api/orders \
     {"sku": "MUG-001", "name": "Stoneware mug", "unitPrice": 12.50, "quantity": 2, "lineTotal": 25.00}
   ],
   "subtotal": 25.00,
+  "discountCode": "WELCOME10",
+  "discount": 2.50,
   "shipping": 4.99,
-  "total": 29.99,
+  "total": 27.49,
   "placedAt": "2026-03-10T09:30:00Z"
 }
 ```
@@ -89,6 +92,24 @@ curl -s -X POST localhost:8080/api/orders \
 `shippingMethod` is `STANDARD` or `EXPRESS`. Standard shipping is £4.99 and free once the
 subtotal reaches £50.00. Express is £9.99 and is only offered while the
 `features.express-shipping` flag is on.
+
+`discountCode` is optional. Leave it out, or send it blank, to place the order at full
+price: the response then has `"discountCode": null` and `"discount": 0.00`. Letter case and
+surrounding spaces do not matter, so `" welcome10 "` is `WELCOME10`. One code per order.
+
+| Response field | Meaning |
+|----------------|---------|
+| `subtotal` | The goods, before any discount |
+| `discountCode` | The code that was applied, in upper case, or `null` |
+| `discount` | The amount taken off the goods, never more than `subtotal` |
+| `shipping` | The shipping charge. The discount never applies to shipping |
+| `total` | `subtotal` minus `discount` plus `shipping` |
+
+A code is either a percentage off the subtotal or a fixed amount off the subtotal. Free
+standard shipping is judged on the subtotal before the discount. Codes live in the
+`discount_codes` table, with optional `valid_from` and `valid_to` dates that are inclusive
+and judged in UTC. The seeded codes are `WELCOME10` (10% off), `SAVE5` (£5.00 off) and
+`SPRING15` (15% off, 1 March to 31 May 2026).
 
 Errors are always `{"code": "...", "message": "..."}`:
 
@@ -99,6 +120,7 @@ Errors are always `{"code": "...", "message": "..."}`:
 | 422 | `UNKNOWN_PRODUCT` | A SKU does not exist |
 | 422 | `OUT_OF_STOCK` | Not enough stock for a line |
 | 422 | `SHIPPING_METHOD_UNAVAILABLE` | Express requested while its flag is off |
+| 422 | `DISCOUNT_CODE_INVALID` | The discount code does not exist or is outside its valid dates |
 
 ## Conventions
 
