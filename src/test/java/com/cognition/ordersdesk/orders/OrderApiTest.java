@@ -1,6 +1,7 @@
 package com.cognition.ordersdesk.orders;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -8,6 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.cognition.ordersdesk.TestClockConfig;
 import com.cognition.ordersdesk.catalog.ProductRepository;
+import com.cognition.ordersdesk.pricing.DiscountCode;
+import com.cognition.ordersdesk.pricing.DiscountCodeRepository;
+import com.cognition.ordersdesk.pricing.DiscountType;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -33,6 +39,9 @@ class OrderApiTest {
 
     @Autowired
     private OrderRepository orders;
+
+    @Autowired
+    private DiscountCodeRepository discountCodes;
 
     @Test
     void placesAnOrderAndReturnsThePriceSummary() throws Exception {
@@ -127,6 +136,161 @@ class OrderApiTest {
         mvc.perform(get("/api/orders/{id}", 999_999))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
+    }
+
+    @Test
+    void anOrderWithoutADiscountCodeIsPricedAsBefore() throws Exception {
+        placeOrder("""
+                {"customerEmail": "sam@example.com", "shippingMethod": "STANDARD",
+                 "lines": [{"sku": "MUG-001", "quantity": 2}]}
+                """)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.subtotal").value(25.00))
+                .andExpect(jsonPath("$.discountCode").value(nullValue()))
+                .andExpect(jsonPath("$.discount").value(0.00))
+                .andExpect(jsonPath("$.shipping").value(4.99))
+                .andExpect(jsonPath("$.total").value(29.99));
+    }
+
+    @Test
+    void aBlankDiscountCodeMeansNoCode() throws Exception {
+        placeOrder(mugs(2, "   "))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.discountCode").value(nullValue()))
+                .andExpect(jsonPath("$.discount").value(0.00))
+                .andExpect(jsonPath("$.total").value(29.99));
+    }
+
+    @Test
+    void aPercentageCodeTakesItsPercentageOffTheSubtotal() throws Exception {
+        placeOrder(mugs(2, "WELCOME10"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.subtotal").value(25.00))
+                .andExpect(jsonPath("$.discountCode").value("WELCOME10"))
+                .andExpect(jsonPath("$.discount").value(2.50))
+                .andExpect(jsonPath("$.shipping").value(4.99))
+                .andExpect(jsonPath("$.total").value(27.49));
+    }
+
+    @Test
+    void aFixedAmountCodeTakesItsAmountOffTheSubtotal() throws Exception {
+        placeOrder(mugs(2, "SAVE5"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.discountCode").value("SAVE5"))
+                .andExpect(jsonPath("$.discount").value(5.00))
+                .andExpect(jsonPath("$.total").value(24.99));
+    }
+
+    @Test
+    void theDiscountIsNeverMoreThanTheSubtotal() throws Exception {
+        placeOrder("""
+                {"customerEmail": "sam@example.com", "shippingMethod": "STANDARD", "discountCode": "SAVE5",
+                 "lines": [{"sku": "FLT-050", "quantity": 1}]}
+                """)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.subtotal").value(4.20))
+                .andExpect(jsonPath("$.discount").value(4.20))
+                .andExpect(jsonPath("$.total").value(4.99));
+    }
+
+    @Test
+    void aDatedCodeWorksInsideItsValidDates() throws Exception {
+        placeOrder(mugs(2, "SPRING15"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.discountCode").value("SPRING15"))
+                .andExpect(jsonPath("$.discount").value(3.75))
+                .andExpect(jsonPath("$.total").value(26.24));
+    }
+
+    @Test
+    void validDatesAreInclusiveOnBothEnds() throws Exception {
+        LocalDate today = LocalDate.of(2026, 3, 10);
+        discountCodes.save(new DiscountCode("ENDSTODAY", DiscountType.FIXED, new BigDecimal("1.00"), null, today));
+        discountCodes.save(new DiscountCode("STARTSTODAY", DiscountType.FIXED, new BigDecimal("1.00"), today, null));
+
+        placeOrder(mugs(1, "ENDSTODAY")).andExpect(status().isCreated());
+        placeOrder(mugs(1, "STARTSTODAY")).andExpect(status().isCreated());
+    }
+
+    @Test
+    void codesWorkRegardlessOfLetterCaseAndSurroundingSpaces() throws Exception {
+        placeOrder(mugs(2, " welcome10 "))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.discountCode").value("WELCOME10"))
+                .andExpect(jsonPath("$.discount").value(2.50));
+    }
+
+    @Test
+    void freeShippingIsJudgedOnTheSubtotalBeforeTheDiscount() throws Exception {
+        placeOrder("""
+                {"customerEmail": "sam@example.com", "shippingMethod": "STANDARD", "discountCode": "SAVE5",
+                 "lines": [{"sku": "TEA-014", "quantity": 5}, {"sku": "FLT-050", "quantity": 2}]}
+                """)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.subtotal").value(52.15))
+                .andExpect(jsonPath("$.discount").value(5.00))
+                .andExpect(jsonPath("$.shipping").value(0.00))
+                .andExpect(jsonPath("$.total").value(47.15));
+    }
+
+    @Test
+    void theDiscountIsStoredWithTheOrderAndReturnedById() throws Exception {
+        String body = placeOrder(mugs(2, "WELCOME10")).andReturn().getResponse().getContentAsString();
+        Number id = com.jayway.jsonpath.JsonPath.read(body, "$.id");
+
+        mvc.perform(get("/api/orders/{id}", id.longValue()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subtotal").value(25.00))
+                .andExpect(jsonPath("$.discountCode").value("WELCOME10"))
+                .andExpect(jsonPath("$.discount").value(2.50))
+                .andExpect(jsonPath("$.shipping").value(4.99))
+                .andExpect(jsonPath("$.total").value(27.49));
+    }
+
+    @Test
+    void rejectsACodeThatDoesNotExistAndCreatesNothing() throws Exception {
+        long ordersBefore = orders.count();
+        int stockBefore = stockOf("MUG-001");
+
+        placeOrder(mugs(2, "NOSUCHCODE"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("DISCOUNT_CODE_INVALID"))
+                .andExpect(jsonPath("$.message").value("Discount code NOSUCHCODE is not valid"));
+
+        assertThat(orders.count()).isEqualTo(ordersBefore);
+        assertThat(stockOf("MUG-001")).isEqualTo(stockBefore);
+    }
+
+    @Test
+    void rejectsAnExpiredCodeAndCreatesNothing() throws Exception {
+        discountCodes.save(new DiscountCode("WINTER20", DiscountType.PERCENT, new BigDecimal("20.00"),
+                LocalDate.of(2025, 12, 1), LocalDate.of(2026, 3, 9)));
+        long ordersBefore = orders.count();
+        int stockBefore = stockOf("MUG-001");
+
+        placeOrder(mugs(2, "WINTER20"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("DISCOUNT_CODE_INVALID"));
+
+        assertThat(orders.count()).isEqualTo(ordersBefore);
+        assertThat(stockOf("MUG-001")).isEqualTo(stockBefore);
+    }
+
+    @Test
+    void rejectsACodeThatHasNotStartedYet() throws Exception {
+        discountCodes.save(new DiscountCode("SUMMER20", DiscountType.PERCENT, new BigDecimal("20.00"),
+                LocalDate.of(2026, 3, 11), null));
+
+        placeOrder(mugs(2, "SUMMER20"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("DISCOUNT_CODE_INVALID"));
+    }
+
+    private static String mugs(int quantity, String discountCode) {
+        return """
+                {"customerEmail": "sam@example.com", "shippingMethod": "STANDARD", "discountCode": "%s",
+                 "lines": [{"sku": "MUG-001", "quantity": %d}]}
+                """.formatted(discountCode, quantity);
     }
 
     private ResultActions placeOrder(String json) throws Exception {

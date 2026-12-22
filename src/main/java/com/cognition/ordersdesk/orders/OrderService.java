@@ -3,6 +3,8 @@ package com.cognition.ordersdesk.orders;
 import com.cognition.ordersdesk.catalog.Product;
 import com.cognition.ordersdesk.catalog.ProductRepository;
 import com.cognition.ordersdesk.config.FeatureFlags;
+import com.cognition.ordersdesk.pricing.DiscountCode;
+import com.cognition.ordersdesk.pricing.DiscountCodeService;
 import com.cognition.ordersdesk.pricing.PriceSummary;
 import com.cognition.ordersdesk.pricing.PricingService;
 import com.cognition.ordersdesk.pricing.PricingService.PricedLine;
@@ -20,14 +22,16 @@ public class OrderService {
     private final ProductRepository products;
     private final OrderRepository orders;
     private final PricingService pricing;
+    private final DiscountCodeService discountCodes;
     private final FeatureFlags flags;
     private final Clock clock;
 
     public OrderService(ProductRepository products, OrderRepository orders, PricingService pricing,
-            FeatureFlags flags, Clock clock) {
+            DiscountCodeService discountCodes, FeatureFlags flags, Clock clock) {
         this.products = products;
         this.orders = orders;
         this.pricing = pricing;
+        this.discountCodes = discountCodes;
         this.flags = flags;
         this.clock = clock;
     }
@@ -38,6 +42,8 @@ public class OrderService {
         if (request.shippingMethod() == ShippingMethod.EXPRESS && !flags.expressShipping()) {
             throw ApiException.unprocessable("SHIPPING_METHOD_UNAVAILABLE", "Express shipping is not available");
         }
+
+        DiscountCode discountCode = discountCodes.resolve(request.discountCode()).orElse(null);
 
         List<OrderLine> lines = new ArrayList<>();
         List<PricedLine> priced = new ArrayList<>();
@@ -57,7 +63,7 @@ public class OrderService {
                     requested.quantity(), pricedLine.lineTotal()));
         }
 
-        PriceSummary price = pricing.price(priced, request.shippingMethod());
+        PriceSummary price = pricing.price(priced, request.shippingMethod(), discountCode);
         return orders.save(new Order(request.customerEmail().trim(), request.shippingMethod(), lines, price,
                 clock.instant()));
     }
