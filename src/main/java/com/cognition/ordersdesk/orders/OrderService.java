@@ -11,6 +11,7 @@ import com.cognition.ordersdesk.pricing.PricingService.PricedLine;
 import com.cognition.ordersdesk.pricing.ShippingMethod;
 import com.cognition.ordersdesk.web.ApiException;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -39,11 +40,12 @@ public class OrderService {
     /** Places an order, or throws an ApiException and leaves stock and orders untouched. */
     @Transactional
     public Order place(CreateOrderRequest request) {
+        Instant placedAt = clock.instant();
         if (request.shippingMethod() == ShippingMethod.EXPRESS && !flags.expressShipping()) {
             throw ApiException.unprocessable("SHIPPING_METHOD_UNAVAILABLE", "Express shipping is not available");
         }
 
-        DiscountCode discountCode = discountCodes.resolve(request.discountCode()).orElse(null);
+        DiscountCode discountCode = discountCodes.resolve(request.discountCode(), placedAt).orElse(null);
 
         List<OrderLine> lines = new ArrayList<>();
         List<PricedLine> priced = new ArrayList<>();
@@ -65,7 +67,7 @@ public class OrderService {
 
         PriceSummary price = pricing.price(priced, request.shippingMethod(), discountCode);
         return orders.save(new Order(request.customerEmail().trim(), request.shippingMethod(), lines, price,
-                clock.instant()));
+                placedAt));
     }
 
     @Transactional(readOnly = true)
