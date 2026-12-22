@@ -2,6 +2,26 @@
 
 Use one Orders Desk ticket to go from a written request to a reviewed pull request. Devin plans the feature, builds the backend and the page in one session, and tests the result in a browser. Your CI and Devin Review check the change. You decide at two points: the plan and the pull request.
 
+## Before the session
+
+Cover the content below on your own time. The live hour then goes to one real feature, not the basics.
+
+### Async content in Devin University
+
+- [Understand your codebase with DeepWiki](https://learndevin.com/course/cloud-101/lesson/r-deepwiki): see how the code fits together before you ask for a change.
+- [Ask Devin: get answers before you delegate](https://learndevin.com/course/cloud-101/lesson/r-ask): the Plan stage of this session starts here.
+- [Delegating your first session](https://learndevin.com/course/cloud-101/lesson/r-first-session): start a session and follow the work.
+- [How to prompt](https://learndevin.com/course/cloud-102/lesson/r-how-to-prompt): state the goal, the context and the definition of done.
+- [One task, one session](https://learndevin.com/course/cloud-103/lesson/r-one-task-one-session): keep each session to one ticket.
+- [Devin Review](https://learndevin.com/course/cloud-101/lesson/r-devin-review): the second review on every pull request.
+
+### Prerequisites
+
+- A Devin account in your team's Workspace.
+- One small Devin session of your own, finished end to end.
+- One real ticket from your backlog in mind: clear scope, about three hours of work or less.
+- Optional, to follow along live: finish the steps under [Start with the ticket and repo](#start-with-the-ticket-and-repo).
+
 ## Start with the ticket and repo
 
 - Connect the demo repo (or your fork) to Devin and wait for the index. Ask Devin needs the index.
