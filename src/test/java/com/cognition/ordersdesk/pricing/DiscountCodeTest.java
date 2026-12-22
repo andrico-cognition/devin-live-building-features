@@ -37,4 +37,11 @@ class DiscountCodeTest {
         assertThat(new DiscountCode(" save5 ", DiscountType.FIXED, new BigDecimal("5"), null, null).getCode())
                 .isEqualTo("SAVE5");
     }
+
+    @Test
+    void nonBreakingSpacesAroundAPastedCodeAreRemoved() {
+        assertThat(DiscountCode.normalise("\u00A0welcome10\u00A0")).isEqualTo("WELCOME10");
+        assertThat(DiscountCode.normalise(" \u00A0\tsave5\u202F ")).isEqualTo("SAVE5");
+        assertThat(DiscountCode.normalise("\u00A0")).isEmpty();
+    }
 }

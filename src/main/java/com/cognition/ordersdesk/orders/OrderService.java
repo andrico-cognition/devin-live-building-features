@@ -70,10 +70,13 @@ public class OrderService {
 
     /** One code per order. A missing or blank code means no discount. */
     private DiscountCode findDiscountCode(String requested) {
-        if (requested == null || requested.isBlank()) {
+        if (requested == null) {
             return null;
         }
         String code = DiscountCode.normalise(requested);
+        if (code.isEmpty()) {
+            return null;
+        }
         return discountCodes.findByCode(code)
                 .filter(found -> found.isValidOn(LocalDate.now(clock)))
                 .orElseThrow(() -> ApiException.unprocessable("DISCOUNT_CODE_INVALID",

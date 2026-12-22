@@ -11,10 +11,14 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 @Entity
 @Table(name = "discount_codes")
 public class DiscountCode {
+
+    /** Whitespace and Unicode space separators, such as the non-breaking space a paste can carry. */
+    private static final Pattern SURROUNDING_SPACES = Pattern.compile("^[\\s\\p{Z}]+|[\\s\\p{Z}]+$");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -50,7 +54,7 @@ public class DiscountCode {
 
     /** Codes are stored in upper case and matched regardless of case and surrounding spaces. */
     public static String normalise(String code) {
-        return code.trim().toUpperCase(Locale.ROOT);
+        return SURROUNDING_SPACES.matcher(code).replaceAll("").toUpperCase(Locale.ROOT);
     }
 
     /** Both dates are inclusive. A missing date means no limit on that side. */

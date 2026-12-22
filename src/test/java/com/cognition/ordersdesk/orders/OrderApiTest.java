@@ -209,6 +209,22 @@ class OrderApiTest {
     }
 
     @Test
+    void aPastedDiscountCodeWorksWithNonBreakingSpacesAroundIt() throws Exception {
+        placeOrder(withCode("MUG-001", 2, "\u00A0WELCOME10\u00A0"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.discountCode").value("WELCOME10"))
+                .andExpect(jsonPath("$.discount").value(2.50));
+    }
+
+    @Test
+    void aDiscountCodeOfOnlyNonBreakingSpacesIsTreatedAsNoCode() throws Exception {
+        placeOrder(withCode("MUG-001", 2, "\u00A0\u00A0"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.discountCode").value(nullValue()))
+                .andExpect(jsonPath("$.total").value(29.99));
+    }
+
+    @Test
     void aDatedCodeIsAcceptedInsideItsValidDates() throws Exception {
         // TestClockConfig freezes today at 10 March 2026; SPRING15 runs 1 March to 31 May 2026.
         placeOrder(withCode("MUG-001", 2, "SPRING15"))
