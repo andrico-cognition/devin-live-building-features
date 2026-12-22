@@ -66,6 +66,7 @@ curl -s -X POST localhost:8080/api/orders \
   -d '{
         "customerEmail": "sam@example.com",
         "shippingMethod": "STANDARD",
+        "discountCode": "WELCOME10",
         "lines": [{"sku": "MUG-001", "quantity": 2}]
       }'
 ```
@@ -80,14 +81,24 @@ curl -s -X POST localhost:8080/api/orders \
     {"sku": "MUG-001", "name": "Stoneware mug", "unitPrice": 12.50, "quantity": 2, "lineTotal": 25.00}
   ],
   "subtotal": 25.00,
+  "discountCode": "WELCOME10",
+  "discount": 2.50,
   "shipping": 4.99,
-  "total": 29.99,
+  "total": 27.49,
   "placedAt": "2026-03-10T09:30:00Z"
 }
 ```
 
+`discountCode` is optional, and an order takes one code. Letter case and surrounding spaces
+do not matter: `" welcome10 "` is `WELCOME10`. A percentage code takes that percentage off
+the subtotal and a fixed-amount code takes that amount off, never more than the subtotal.
+The discount applies to goods, not to shipping, and `total` is `subtotal - discount + shipping`.
+Without a code, `discountCode` is `null` and `discount` is `0.00`. `GET /api/orders/{id}`
+returns the same figures. Codes are rows in the `discount_codes` table, each with optional
+first and last valid dates (inclusive, UTC).
+
 `shippingMethod` is `STANDARD` or `EXPRESS`. Standard shipping is £4.99 and free once the
-subtotal reaches £50.00. Express is £9.99 and is only offered while the
+subtotal reaches £50.00, judged before any discount. Express is £9.99 and is only offered while the
 `features.express-shipping` flag is on.
 
 Errors are always `{"code": "...", "message": "..."}`:
@@ -99,6 +110,7 @@ Errors are always `{"code": "...", "message": "..."}`:
 | 422 | `UNKNOWN_PRODUCT` | A SKU does not exist |
 | 422 | `OUT_OF_STOCK` | Not enough stock for a line |
 | 422 | `SHIPPING_METHOD_UNAVAILABLE` | Express requested while its flag is off |
+| 422 | `DISCOUNT_CODE_INVALID` | The discount code does not exist or is outside its valid dates |
 
 ## Conventions
 
