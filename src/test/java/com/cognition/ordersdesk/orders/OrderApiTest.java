@@ -221,6 +221,16 @@ class OrderApiTest {
     }
 
     @Test
+    void codesWorkWithPastedNonBreakingSpacesAroundThem() throws Exception {
+        placeOrder(mugs(2, "\u00a0WELCOME10\u00a0 "))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.discountCode").value("WELCOME10"));
+        placeOrder(mugs(2, "\u00a0"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.discountCode").value(nullValue()));
+    }
+
+    @Test
     void freeShippingIsJudgedOnTheSubtotalBeforeTheDiscount() throws Exception {
         placeOrder("""
                 {"customerEmail": "sam@example.com", "shippingMethod": "STANDARD", "discountCode": "SAVE5",
