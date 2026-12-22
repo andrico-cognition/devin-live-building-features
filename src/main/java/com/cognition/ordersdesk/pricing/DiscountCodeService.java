@@ -6,14 +6,10 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
 @Service
 public class DiscountCodeService {
-
-    /** Includes the non-breaking and other Unicode spaces that pasted text can carry. */
-    private static final Pattern SURROUNDING_SPACE = Pattern.compile("^[\\s\\p{Z}]+|[\\s\\p{Z}]+$");
 
     private final DiscountCodeRepository codes;
 
@@ -30,7 +26,7 @@ public class DiscountCodeService {
         if (entered == null) {
             return Optional.empty();
         }
-        String normalised = SURROUNDING_SPACE.matcher(entered).replaceAll("").toUpperCase(Locale.ROOT);
+        String normalised = stripSpaces(entered).toUpperCase(Locale.ROOT);
         if (normalised.isEmpty()) {
             return Optional.empty();
         }
@@ -40,6 +36,23 @@ public class DiscountCodeService {
             throw invalid("Discount code " + normalised + " is not valid today");
         }
         return Optional.of(code);
+    }
+
+    /** Also strips the non-breaking and other Unicode spaces that pasted text can carry. */
+    private static String stripSpaces(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && isSpace(text.charAt(start))) {
+            start++;
+        }
+        while (end > start && isSpace(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
+    private static boolean isSpace(char c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c);
     }
 
     private static ApiException invalid(String message) {
