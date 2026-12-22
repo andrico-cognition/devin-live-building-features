@@ -30,14 +30,13 @@ Copy the eight acceptance criteria and the code table from [ORD-101](docs/ticket
 
 The ticket leaves two product decisions open on purpose. Prompt 1 finds them.
 
-### Reference PRs
+### Reference PR
 
-Review these after writing your own plan if you want to avoid spoilers.
+Review this after writing your own plan if you want to avoid spoilers.
 
 | Result | Reference PR |
 | --- | --- |
-| ORD-101 backend, page, migration, tests and browser recording | Added after the presenter's prepared run |
-| `AGENTS.md` updates and a feature-building skill | Added after the presenter's prepared run |
+| ORD-101 backend, page, migration, tests and browser recording | [PR #3, ORD-101: Discount codes at checkout](https://github.com/andrico-cognition/devin-live-building-features/pull/3) |
 
 ## Prompt 1: Plan the feature and find open decisions
 
