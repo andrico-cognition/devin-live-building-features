@@ -1,0 +1,9 @@
+target/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+node_modules/
+frontend/coverage/
+# Built by `npm run build` in frontend/
+src/main/resources/static/
