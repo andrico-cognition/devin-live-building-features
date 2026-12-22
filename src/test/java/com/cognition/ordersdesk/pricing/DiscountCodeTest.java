@@ -44,4 +44,12 @@ class DiscountCodeTest {
         assertThat(DiscountCode.normalise(" \u00A0\tsave5\u202F ")).isEqualTo("SAVE5");
         assertThat(DiscountCode.normalise("\u00A0")).isEmpty();
     }
+
+    @Test
+    void aVeryLongRunOfSpacesInsideACodeIsNormalisedQuickly() {
+        String spaces = " ".repeat(200_000);
+
+        assertThat(org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(2),
+                () -> DiscountCode.normalise(" a" + spaces + "b "))).isEqualTo("A" + spaces + "B");
+    }
 }
