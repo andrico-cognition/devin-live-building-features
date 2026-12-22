@@ -19,15 +19,16 @@ Cover the content below on your own time. The live hour then goes to one real fe
 
 - A Devin account in your team's Workspace.
 - One small Devin session of your own, finished end to end.
-- One real ticket from your backlog in mind: clear scope, about three hours of work or less.
+- One real ticket from your backlog in mind: clear scope, about three hours of your own work or less.
 - Optional, to follow along live: finish the steps under [Start with the ticket and repo](#start-with-the-ticket-and-repo).
 
 ## Start with the ticket and repo
 
 - Connect the demo repo (or your fork) to Devin and wait for the index. Ask Devin needs the index.
 - Turn on Devin Review for the repo.
-- Read the ticket: [ORD-101: Discount codes at checkout](docs/tickets/ORD-101.md). The ticket lives in the repo, so the prompts work with no ticket tracker.
-- Optional: create the story below in your own Jira project. You need this for the [finale](#finale-start-the-same-workflow-from-jira) only.
+- Read the ticket: ORD-101, Discount codes at checkout. The live session starts from ORD-101 as a Jira ticket.
+- No Jira? Use the fallback: the same ticket lives in the repo as [docs/tickets/ORD-101.md](docs/tickets/ORD-101.md), so the prompts work with no ticket tracker.
+- To start from Jira yourself, create the story below in your own Jira project. The [finale](#finale-start-the-same-workflow-from-jira) uses the story too.
 - Check the [local setup](README.md#run-it). The app uses seed data and an in-memory database. No external services or credentials are needed.
 
 ### Jira story to copy
@@ -116,7 +117,7 @@ You approve and merge. Devin's pull request passes through the same branch prote
 
 ## Finale: Start the same workflow from Jira
 
-Connect Jira to Devin, then start from the story you created instead of a typed prompt. Assign the story to Devin, or mention @Devin in a comment with your two decisions. Devin starts a new session with the story as the task, opens a pull request, and reports back on the story. See the [Jira integration docs](https://docs.devin.ai/integrations/jira).
+Connect Jira to Devin, then start from the story you created instead of a typed prompt. Assign the story to Devin, or mention @Devin in a comment with your two decisions. Devin starts a new session with the story as the task, opens a pull request, posts the test recording there, and reports back on the story. With Confluence connected by your admin, Devin also reads the pages linked from the story for context. See the [Jira integration docs](https://docs.devin.ai/integrations/jira).
 
 The trigger changes how the work starts. The checks, the evidence and the person who approves stay the same.
 
@@ -124,4 +125,4 @@ The trigger changes how the work starts. The checks, the evidence and the person
 
 - **Save what worked.** Ask the finished session to open a second pull request: update `AGENTS.md` with anything missing or wrong, and add a skill for building a feature in this repo.
 - **Practice.** Run Prompt 1 and Prompt 2 again and change only the ticket ID. [ORD-102: Cancel an order](docs/tickets/ORD-102.md) ships behind a feature flag. [ORD-103: Delivery instructions](docs/tickets/ORD-103.md) needs a schema change. The two tickets do not depend on each other, so run them as two sessions at the same time.
-- **Your own codebase.** Pick one real ticket this week. Check for a clear scope, code to copy, a way to verify each criterion, and about three hours of work or less. Fix any gap with Prompt 1, then run Prompt 2 with your own check command in place of `./verify.sh`.
+- **Your own codebase.** Pick one real ticket this week. Check for a clear scope, code to copy, a way to verify each criterion, and about three hours of your own work or less. Fix any gap with Prompt 1, then run Prompt 2 with your own check command in place of `./verify.sh`.
