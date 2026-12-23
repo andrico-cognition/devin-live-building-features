@@ -56,6 +56,65 @@ class PricingServiceTest {
         assertThat(price.total().scale()).isEqualTo(2);
     }
 
+    @Test
+    void aPercentageCodeTakesThatPercentageOffTheSubtotal() {
+        PriceSummary price = pricing.price(
+                List.of(line("12.50", 2), line("8.75", 1)), ShippingMethod.STANDARD, percent("10"));
+
+        assertThat(price.subtotal()).isEqualByComparingTo("33.75");
+        assertThat(price.discountCode()).isEqualTo("TEST");
+        assertThat(price.discount()).isEqualByComparingTo("3.38");
+        assertThat(price.shipping()).isEqualByComparingTo("4.99");
+        assertThat(price.total()).isEqualByComparingTo("35.36");
+    }
+
+    @Test
+    void aFixedCodeTakesThatAmountOffTheSubtotal() {
+        PriceSummary price = pricing.price(List.of(line("12.50", 2)), ShippingMethod.STANDARD, fixed("5.00"));
+
+        assertThat(price.discount()).isEqualByComparingTo("5.00");
+        assertThat(price.total()).isEqualByComparingTo("24.99");
+    }
+
+    @Test
+    void theDiscountIsNeverMoreThanTheSubtotal() {
+        PriceSummary price = pricing.price(List.of(line("4.20", 1)), ShippingMethod.STANDARD, fixed("5.00"));
+
+        assertThat(price.discount()).isEqualByComparingTo("4.20");
+        assertThat(price.total()).isEqualByComparingTo("4.99");
+    }
+
+    @Test
+    void theDiscountDoesNotChangeShipping() {
+        PriceSummary price = pricing.price(List.of(line("12.50", 4)), ShippingMethod.STANDARD, percent("10"));
+
+        assertThat(price.shipping()).isEqualByComparingTo("0.00");
+        assertThat(price.total()).isEqualByComparingTo("45.00");
+
+        PriceSummary express = pricing.price(List.of(line("64.00", 1)), ShippingMethod.EXPRESS, percent("100"));
+
+        assertThat(express.discount()).isEqualByComparingTo("64.00");
+        assertThat(express.total()).isEqualByComparingTo("9.99");
+    }
+
+    @Test
+    void withoutACodeThereIsNoDiscount() {
+        PriceSummary price = pricing.price(List.of(line("12.50", 2)), ShippingMethod.STANDARD);
+
+        assertThat(price.discountCode()).isNull();
+        assertThat(price.discount()).isEqualByComparingTo("0.00");
+        assertThat(price.discount().scale()).isEqualTo(2);
+        assertThat(price.total()).isEqualByComparingTo("29.99");
+    }
+
+    private static DiscountCode percent(String amount) {
+        return new DiscountCode("TEST", DiscountKind.PERCENT, new BigDecimal(amount), null, null);
+    }
+
+    private static DiscountCode fixed(String amount) {
+        return new DiscountCode("TEST", DiscountKind.FIXED, new BigDecimal(amount), null, null);
+    }
+
     private static PricedLine line(String unitPrice, int quantity) {
         return new PricedLine(new BigDecimal(unitPrice), quantity);
     }

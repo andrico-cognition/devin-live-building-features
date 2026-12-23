@@ -12,6 +12,8 @@ public record OrderResponse(
         ShippingMethod shippingMethod,
         List<Line> lines,
         BigDecimal subtotal,
+        String discountCode,
+        BigDecimal discount,
         BigDecimal shipping,
         BigDecimal total,
         Instant placedAt) {
@@ -26,6 +28,8 @@ public record OrderResponse(
                         .map(l -> new Line(l.getSku(), l.getName(), l.getUnitPrice(), l.getQuantity(), l.getLineTotal()))
                         .toList(),
                 order.getSubtotal(),
+                order.getDiscountCode(),
+                order.getDiscount(),
                 order.getShipping(),
                 order.getTotal(),
                 order.getPlacedAt());

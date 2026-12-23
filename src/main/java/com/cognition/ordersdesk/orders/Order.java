@@ -42,6 +42,12 @@ public class Order {
     @Column(nullable = false)
     private BigDecimal subtotal;
 
+    @Column(name = "discount_code")
+    private String discountCode;
+
+    @Column(nullable = false)
+    private BigDecimal discount;
+
     @Column(nullable = false)
     private BigDecimal shipping;
 
@@ -66,6 +72,8 @@ public class Order {
         this.shippingMethod = shippingMethod;
         this.lines.addAll(lines);
         this.subtotal = price.subtotal();
+        this.discountCode = price.discountCode();
+        this.discount = price.discount();
         this.shipping = price.shipping();
         this.total = price.total();
         this.placedAt = placedAt;
@@ -89,6 +97,14 @@ public class Order {
 
     public BigDecimal getSubtotal() {
         return subtotal;
+    }
+
+    public String getDiscountCode() {
+        return discountCode;
+    }
+
+    public BigDecimal getDiscount() {
+        return discount;
     }
 
     public BigDecimal getShipping() {

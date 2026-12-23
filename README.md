@@ -66,7 +66,8 @@ curl -s -X POST localhost:8080/api/orders \
   -d '{
         "customerEmail": "sam@example.com",
         "shippingMethod": "STANDARD",
-        "lines": [{"sku": "MUG-001", "quantity": 2}]
+        "lines": [{"sku": "MUG-001", "quantity": 2}],
+        "discountCode": "WELCOME10"
       }'
 ```
 
@@ -80,8 +81,10 @@ curl -s -X POST localhost:8080/api/orders \
     {"sku": "MUG-001", "name": "Stoneware mug", "unitPrice": 12.50, "quantity": 2, "lineTotal": 25.00}
   ],
   "subtotal": 25.00,
+  "discountCode": "WELCOME10",
+  "discount": 2.50,
   "shipping": 4.99,
-  "total": 29.99,
+  "total": 27.49,
   "placedAt": "2026-03-10T09:30:00Z"
 }
 ```
@@ -90,6 +93,14 @@ curl -s -X POST localhost:8080/api/orders \
 subtotal reaches £50.00. Express is £9.99 and is only offered while the
 `features.express-shipping` flag is on.
 
+`discountCode` is optional; leaving it out or blank means no code. Codes match whatever
+their case or surrounding spaces. A percentage code takes that percentage off the subtotal
+and a fixed-amount code takes that amount off, never more than the subtotal. The discount
+applies to goods only: shipping is still decided by the full subtotal, and
+`total` is `subtotal - discount + shipping`. Without a code, `discountCode` is `null` and
+`discount` is `0.00`. Codes are rows in the `discount_codes` table, each with optional
+valid-from and valid-until dates (inclusive, judged in UTC).
+
 Errors are always `{"code": "...", "message": "..."}`:
 
 | Status | Code | When |
@@ -97,6 +108,7 @@ Errors are always `{"code": "...", "message": "..."}`:
 | 400 | `VALIDATION_FAILED` | A required field is missing or malformed |
 | 404 | `ORDER_NOT_FOUND` | No order with that id |
 | 422 | `UNKNOWN_PRODUCT` | A SKU does not exist |
+| 422 | `DISCOUNT_CODE_INVALID` | The discount code does not exist or is outside its valid dates |
 | 422 | `OUT_OF_STOCK` | Not enough stock for a line |
 | 422 | `SHIPPING_METHOD_UNAVAILABLE` | Express requested while its flag is off |
 
