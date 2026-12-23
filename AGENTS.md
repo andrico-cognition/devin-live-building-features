@@ -81,3 +81,8 @@ docs/tickets/     the feature tickets
 - One ticket per pull request. Put the ticket ID in the title.
 - In the description, list each acceptance criterion with the test that covers it.
 - Update `README.md` when the API changes.
+- Commit in review order, one commit per layer: migration, backend with tests, page with
+  tests, README. A reviewer should be able to read the change one commit at a time.
+- If the change touches the page, start the app, use the feature in the browser and record
+  it. Attach the recording and screenshots to the pull request itself. A link to a session
+  is not enough: reviewers may not have access to it.
