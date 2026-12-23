@@ -78,7 +78,7 @@ public class OrderService {
         }
         String code = requested.trim().toUpperCase(Locale.ROOT);
         LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
-        return discountCodes.findByCode(code)
+        return discountCodes.findByCodeIgnoreCase(code)
                 .filter(found -> found.isValidOn(today))
                 .orElseThrow(() -> ApiException.unprocessable("DISCOUNT_CODE_INVALID",
                         "Discount code " + code + " is not valid"));
