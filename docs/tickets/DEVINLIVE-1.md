@@ -1,4 +1,4 @@
-# ORD-101: Discount codes at checkout
+# DEVINLIVE-1: Discount codes at checkout
 
 **Type:** Feature · **Priority:** High · **Used in:** the live demo
 

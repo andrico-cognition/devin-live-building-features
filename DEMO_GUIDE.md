@@ -19,15 +19,16 @@ Cover the content below on your own time. The live hour then goes to one real fe
 
 - A Devin account in your team's Workspace.
 - One small Devin session of your own, finished end to end.
-- One real ticket from your backlog in mind: clear scope, about three hours of work or less.
+- One real ticket from your backlog in mind: clear scope, about three hours of your own work or less.
 - Optional, to follow along live: finish the steps under [Start with the ticket and repo](#start-with-the-ticket-and-repo).
 
 ## Start with the ticket and repo
 
 - Connect the demo repo (or your fork) to Devin and wait for the index. Ask Devin needs the index.
 - Turn on Devin Review for the repo.
-- Read the ticket: [ORD-101: Discount codes at checkout](docs/tickets/ORD-101.md). The ticket lives in the repo, so the prompts work with no ticket tracker.
-- Optional: create the story below in your own Jira project. You need this for the [finale](#finale-start-the-same-workflow-from-jira) only.
+- Read the ticket: DEVINLIVE-1, Discount codes at checkout. The live session starts from DEVINLIVE-1 as a Jira ticket.
+- No Jira? Use the fallback: the same ticket lives in the repo as [docs/tickets/DEVINLIVE-1.md](docs/tickets/DEVINLIVE-1.md), so the prompts work with no ticket tracker.
+- To start from Jira yourself, create the story below in your own Jira project. The [finale](#finale-start-the-same-workflow-from-jira) uses the story too.
 - Check the [local setup](README.md#run-it). The app uses seed data and an in-memory database. No external services or credentials are needed.
 
 ### Jira story to copy
@@ -41,7 +42,7 @@ As a support agent, I want to enter a discount code on the order page so the cus
 
 **Acceptance criteria**
 
-Copy the eight acceptance criteria and the code table from [ORD-101](docs/tickets/ORD-101.md). The short version:
+Copy the eight acceptance criteria and the code table from [DEVINLIVE-1](docs/tickets/DEVINLIVE-1.md). The short version:
 
 - **AC1 to AC2: API.** `POST /api/orders` accepts an optional `discountCode`. The response and the stored order show `subtotal`, `discountCode`, `discount`, `shipping` and `total`.
 - **AC3 to AC5: Rules.** Percentage and fixed-amount codes come off the subtotal. An unknown or expired code rejects the order with HTTP 422 and `DISCOUNT_CODE_INVALID`. Letter case and surrounding spaces do not matter.
@@ -54,14 +55,14 @@ The ticket leaves two product decisions open on purpose. Prompt 1 finds them.
 
 Review this after writing your own plan if you want to avoid spoilers.
 
-The finished ORD-101 pull request is in the [demo repo](https://github.com/andrico-cognition/devin-live-building-features), under Pull requests. It holds the migration, backend, page, tests and a browser recording.
+The finished DEVINLIVE-1 pull request is in the [demo repo](https://github.com/andrico-cognition/devin-live-building-features), under Pull requests. It holds the migration, backend, page, tests and a browser recording.
 
 ## Prompt 1: Plan the feature and find open decisions
 
 Open Ask Devin on the demo repo or your fork and switch to Plan mode. Devin reads the ticket and the code. Devin writes no code in this step.
 
 ```text
-Read docs/tickets/ORD-101.md and the code the ticket touches. Which files need to change, and which existing code should the change copy? List anything the ticket leaves undecided if the answer changes the build. Propose an implementation plan and say how I check each acceptance criterion. Do not write code.
+Read docs/tickets/DEVINLIVE-1.md and the code the ticket touches. Which files need to change, and which existing code should the change copy? List anything the ticket leaves undecided if the answer changes the build. Propose an implementation plan and say how I check each acceptance criterion. Do not write code.
 ```
 
 Look for the files involved: `PricingService`, `OrderService`, a new Flyway migration, the React components and the tests on both sides. Look for patterns to copy: `BigDecimal` money, the injected `Clock` for validity dates, and `ApiException` for the invalid-code error. A good plan raises at least two open decisions. Does an order accept more than one code? Is free shipping judged on the subtotal before or after the discount? A £52.15 order with `SAVE5` either keeps free shipping or starts paying £4.99.
@@ -73,7 +74,7 @@ Look for the files involved: `PricingService`, `OrderService`, a new Flyway migr
 Start the session from the same Ask Devin conversation. Ask Devin drafts a prompt with the context from the plan. Add your decisions and your definition of done, then step away.
 
 ```text
-Approved. Build ORD-101 to this plan in one session.
+Approved. Build DEVINLIVE-1 to this plan in one session.
 
 Decisions:
 - One discount code per order.
@@ -87,7 +88,7 @@ Follow AGENTS.md. Done means:
    - one with " save5 " typed in lower case with spaces around the code
    - one of £52.15 (5 x Loose-leaf breakfast tea and 2 x Paper filters) with SAVE5,
      to check shipping is still free
-3. You opened one pull request for ORD-101, with commits in review order: migration,
+3. You opened one pull request for DEVINLIVE-1, with commits in review order: migration,
    backend with tests, page with tests, README. The description lists each acceptance
    criterion with the test covering the criterion, and attaches the recording.
 4. CI passes on the pull request.
@@ -116,12 +117,12 @@ You approve and merge. Devin's pull request passes through the same branch prote
 
 ## Finale: Start the same workflow from Jira
 
-Connect Jira to Devin, then start from the story you created instead of a typed prompt. Assign the story to Devin, or mention @Devin in a comment with your two decisions. Devin starts a new session with the story as the task, opens a pull request, and reports back on the story. See the [Jira integration docs](https://docs.devin.ai/integrations/jira).
+Connect Jira to Devin, then start from the story you created instead of a typed prompt. Assign the story to Devin, or mention @Devin in a comment with your two decisions. Devin starts a new session with the story as the task, opens a pull request, posts the test recording there, and reports back on the story. With Confluence connected by your admin, Devin also reads the pages linked from the story for context. See the [Jira integration docs](https://docs.devin.ai/integrations/jira).
 
 The trigger changes how the work starts. The checks, the evidence and the person who approves stay the same.
 
 ## Keep going
 
 - **Save what worked.** Ask the finished session to open a second pull request: update `AGENTS.md` with anything missing or wrong, and add a skill for building a feature in this repo.
-- **Practice.** Run Prompt 1 and Prompt 2 again and change only the ticket ID. [ORD-102: Cancel an order](docs/tickets/ORD-102.md) ships behind a feature flag. [ORD-103: Delivery instructions](docs/tickets/ORD-103.md) needs a schema change. The two tickets do not depend on each other, so run them as two sessions at the same time.
-- **Your own codebase.** Pick one real ticket this week. Check for a clear scope, code to copy, a way to verify each criterion, and about three hours of work or less. Fix any gap with Prompt 1, then run Prompt 2 with your own check command in place of `./verify.sh`.
+- **Practice.** Run Prompt 1 and Prompt 2 again and change only the ticket ID. [DEVINLIVE-2: Cancel an order](docs/tickets/DEVINLIVE-2.md) ships behind a feature flag. [DEVINLIVE-3: Delivery instructions](docs/tickets/DEVINLIVE-3.md) needs a schema change. The two tickets do not depend on each other, so run them as two sessions at the same time.
+- **Your own codebase.** Pick one real ticket this week. Check for a clear scope, code to copy, a way to verify each criterion, and about three hours of your own work or less. Fix any gap with Prompt 1, then run Prompt 2 with your own check command in place of `./verify.sh`.
