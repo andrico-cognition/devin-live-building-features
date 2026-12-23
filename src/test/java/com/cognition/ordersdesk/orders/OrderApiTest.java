@@ -241,6 +241,13 @@ class OrderApiTest {
     }
 
     @Test
+    void aCodeCannotBeStoredTwiceInDifferentCase() {
+        assertThatThrownBy(() -> discountCodes.saveAndFlush(
+                new DiscountCode("welcome10", DiscountKind.PERCENT, new BigDecimal("50.00"), null, null)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
     void aCodeCannotBeStoredWithANegativeAmount() {
         assertThatThrownBy(() -> discountCodes.saveAndFlush(
                 new DiscountCode("OOPS", DiscountKind.FIXED, new BigDecimal("-5.00"), null, null)))

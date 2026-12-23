@@ -4,7 +4,8 @@ CREATE TABLE discount_codes (
     kind        VARCHAR(16)    NOT NULL,
     amount      DECIMAL(10, 2) NOT NULL CHECK (amount >= 0),
     valid_from  DATE,
-    valid_until DATE
+    valid_until DATE,
+    code_key    VARCHAR(32) GENERATED ALWAYS AS (UPPER(code)) UNIQUE
 );
 
 INSERT INTO discount_codes (code, kind, amount, valid_from, valid_until) VALUES
