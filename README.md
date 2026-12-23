@@ -42,9 +42,9 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and must pass before 
 
 | Ticket | Feature | What it exercises |
 |--------|---------|-------------------|
-| [ORD-101](docs/tickets/ORD-101.md) | Discount codes at checkout | Cross-stack: React page, API, pricing rules, data |
-| [ORD-102](docs/tickets/ORD-102.md) | Cancel an order | Shipping behaviour behind a feature flag |
-| [ORD-103](docs/tickets/ORD-103.md) | Delivery instructions | A feature that needs a schema migration |
+| [DEVINLIVE-1](docs/tickets/DEVINLIVE-1.md) | Discount codes at checkout | Cross-stack: React page, API, pricing rules, data |
+| [DEVINLIVE-2](docs/tickets/DEVINLIVE-2.md) | Cancel an order | Shipping behaviour behind a feature flag |
+| [DEVINLIVE-3](docs/tickets/DEVINLIVE-3.md) | Delivery instructions | A feature that needs a schema migration |
 
 None of them is built on `main`. That is the point.
 
