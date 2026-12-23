@@ -18,6 +18,8 @@ const placedOrder = {
   shippingMethod: 'STANDARD',
   lines: [{ sku: 'MUG-001', name: 'Stoneware mug', unitPrice: 12.5, quantity: 2, lineTotal: 25.0 }],
   subtotal: 25.0,
+  discountCode: null,
+  discount: 0,
   shipping: 4.99,
   total: 29.99,
 };
@@ -81,6 +83,41 @@ describe('Orders Desk page', () => {
       lines: [{ sku: 'MUG-001', quantity: 2 }],
     });
     expect(await screen.findByText('2 × Stoneware mug')).toBeInTheDocument();
+    expect(within(summary).queryByText(/Discount/)).not.toBeInTheDocument();
+  });
+
+  it('sends the discount code and shows the discount as its own line', async () => {
+    const fetchMock = stubApi({
+      post: () => json(201, { ...placedOrder, discountCode: 'WELCOME10', discount: 2.5, total: 27.49 }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await fillOrder(user);
+    await user.type(screen.getByLabelText('Discount code'), ' welcome10 ');
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+
+    const summary = await screen.findByRole('region', { name: 'Order placed' });
+    expect(within(summary).getByText('Discount (WELCOME10)')).toBeInTheDocument();
+    expect(within(summary).getByText('-£2.50')).toBeInTheDocument();
+    expect(within(summary).getByText('£27.49')).toBeInTheDocument();
+
+    const post = fetchMock.mock.calls.find(([, options]) => options?.method === 'POST');
+    expect(JSON.parse(post[1].body).discountCode).toBe('welcome10');
+    expect(screen.getByLabelText('Discount code')).toHaveValue('');
+  });
+
+  it('shows the API error message when the discount code is not valid', async () => {
+    stubApi({
+      post: () => json(422, { code: 'DISCOUNT_CODE_INVALID', message: 'Discount code NOPE is not valid' }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await fillOrder(user);
+    await user.type(screen.getByLabelText('Discount code'), 'NOPE');
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Discount code NOPE is not valid');
+    expect(screen.queryByRole('region', { name: 'Order placed' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Discount code')).toHaveValue('NOPE');
   });
 
   it('shows shipping as Free when the API returns zero shipping', async () => {
